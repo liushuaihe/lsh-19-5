@@ -4,7 +4,7 @@ import { useState, useMemo } from "react";
 import {
   validateConversion,
   getConversionPathDetails,
-  getCommonUnits,
+  getAllUnits,
 } from "@/utils/unitConversion";
 import type { ConversionPathResult } from "@/utils/unitConversion";
 
@@ -22,19 +22,21 @@ export default function UnitConversionPanel() {
   const [testFrom, setTestFrom] = useState("kg");
   const [testTo, setTestTo] = useState("mg");
 
-  const commonUnits = getCommonUnits();
+  const allUnits = getAllUnits(conversions);
+
+  const testQtyNum = parseFloat(testQuantity);
+  const testHasQuantity = isFinite(testQtyNum);
+  const testHasUnits = testFrom.trim() !== "" && testTo.trim() !== "";
 
   const testResult: ConversionPathResult | null = useMemo(() => {
-    const qty = parseFloat(testQuantity);
-    if (!isFinite(qty) || !testFrom.trim() || !testTo.trim()) return null;
+    if (!testHasQuantity || !testHasUnits) return null;
     return getConversionPathDetails(testFrom.trim(), testTo.trim(), conversions);
-  }, [testQuantity, testFrom, testTo, conversions]);
+  }, [testHasQuantity, testHasUnits, testFrom, testTo, conversions]);
 
   const testCalculatedValue = useMemo(() => {
-    const qty = parseFloat(testQuantity);
-    if (!isFinite(qty) || !testResult) return null;
-    return qty * testResult.totalFactor;
-  }, [testQuantity, testResult]);
+    if (!testHasQuantity || !testResult) return null;
+    return testQtyNum * testResult.totalFactor;
+  }, [testHasQuantity, testQtyNum, testResult]);
 
   const handleAdd = () => {
     setAddError("");
@@ -91,7 +93,7 @@ export default function UnitConversionPanel() {
             onChange={(e) => setTestFrom(e.target.value)}
             className="px-2 py-1.5 bg-charcoal-700 border border-charcoal-600 rounded text-xs text-charcoal-50 focus:outline-none focus:border-gold-500"
           >
-            {commonUnits.map((u) => (
+            {allUnits.map((u) => (
               <option key={u} value={u}>
                 {u}
               </option>
@@ -102,19 +104,21 @@ export default function UnitConversionPanel() {
             onChange={(e) => setTestTo(e.target.value)}
             className="px-2 py-1.5 bg-charcoal-700 border border-charcoal-600 rounded text-xs text-charcoal-50 focus:outline-none focus:border-gold-500"
           >
-            {commonUnits.map((u) => (
+            {allUnits.map((u) => (
               <option key={u} value={u}>
                 {u}
               </option>
             ))}
           </select>
         </div>
-        {testResult && testCalculatedValue !== null ? (
+        {!testHasQuantity ? (
+          <div className="text-[11px] text-charcoal-500">请输入换算数量</div>
+        ) : testResult && testCalculatedValue !== null ? (
           <div className="space-y-1">
             <div className="text-xs text-charcoal-200">
               <span className="text-charcoal-400">结果：</span>
               <span className="text-gold-300 font-semibold">
-                {parseFloat(testQuantity)} {testFrom.trim()}
+                {testQtyNum} {testFrom.trim()}
               </span>
               <span className="text-charcoal-400 mx-1">=</span>
               <span className="text-gold-200 font-bold">
@@ -161,14 +165,20 @@ export default function UnitConversionPanel() {
               type="text"
               placeholder="源单位"
               value={fromUnit}
-              onChange={(e) => setFromUnit(e.target.value)}
+              onChange={(e) => {
+                setFromUnit(e.target.value);
+                setAddError("");
+              }}
               className="px-2 py-1.5 bg-charcoal-700 border border-charcoal-600 rounded text-xs text-charcoal-50 placeholder:text-charcoal-400 focus:outline-none focus:border-gold-500"
             />
             <input
               type="text"
               placeholder="目标单位"
               value={toUnit}
-              onChange={(e) => setToUnit(e.target.value)}
+              onChange={(e) => {
+                setToUnit(e.target.value);
+                setAddError("");
+              }}
               className="px-2 py-1.5 bg-charcoal-700 border border-charcoal-600 rounded text-xs text-charcoal-50 placeholder:text-charcoal-400 focus:outline-none focus:border-gold-500"
             />
             <input
@@ -176,7 +186,10 @@ export default function UnitConversionPanel() {
               step="any"
               placeholder="换算系数"
               value={factor}
-              onChange={(e) => setFactor(e.target.value)}
+              onChange={(e) => {
+                setFactor(e.target.value);
+                setAddError("");
+              }}
               className="px-2 py-1.5 bg-charcoal-700 border border-charcoal-600 rounded text-xs text-charcoal-50 placeholder:text-charcoal-400 focus:outline-none focus:border-gold-500"
             />
           </div>

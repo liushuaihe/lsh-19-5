@@ -13,6 +13,15 @@ export function getCommonUnits(): string[] {
   return [...COMMON_UNITS];
 }
 
+export function getAllUnits(conversions: UnitConversion[]): string[] {
+  const set = new Set<string>(COMMON_UNITS);
+  for (const c of conversions) {
+    if (c.fromUnit) set.add(c.fromUnit);
+    if (c.toUnit) set.add(c.toUnit);
+  }
+  return Array.from(set);
+}
+
 export interface ConversionValidationResult {
   valid: boolean;
   error?: string;
